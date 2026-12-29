@@ -48,6 +48,7 @@ async function migrateUserLocalActivities() {
       if (!activity || typeof activity.id !== "string") continue;
       batch.set(activitiesCollection().doc(activity.id), {
         date: activity.date,
+        workType: activity.workType || "Development",
         description: activity.description,
         hours: activity.hours,
         createdAt: activity.createdAt,
@@ -112,11 +113,15 @@ function renderActivities() {
     description.className = "activity-description";
     description.textContent = activity.description;
 
+    const workType = document.createElement("span");
+    workType.className = "activity-work-type";
+    workType.textContent = activity.workType || "Development";
+
     const duration = document.createElement("span");
     duration.className = "activity-duration";
     duration.textContent = formatHours(activity.hours);
 
-    details.append(description, duration);
+    details.append(description, workType, duration);
 
     const deleteButton = document.createElement("button");
     deleteButton.className = "delete-button";
@@ -148,10 +153,12 @@ activityForm.addEventListener("submit", async (event) => {
 
   const formData = new FormData(activityForm);
   const date = String(formData.get("date"));
+  const workType = String(formData.get("workType"));
   const description = String(formData.get("description")).trim();
   const hours = Number(formData.get("hours"));
+  const validWorkTypes = ["Bug Fix", "Development", "Extras"];
 
-  if (!description || !Number.isFinite(hours) || hours <= 0 || hours > 24) {
+  if (!validWorkTypes.includes(workType) || !description || !Number.isFinite(hours) || hours <= 0 || hours > 24) {
     message.textContent = "Enter a description and time between 0.1 and 24 hours.";
     return;
   }
@@ -161,6 +168,7 @@ activityForm.addEventListener("submit", async (event) => {
   try {
     await activitiesCollection().add({
       date,
+      workType,
       description,
       hours,
       createdAt: Date.now(),

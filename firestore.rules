@@ -5,8 +5,9 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['date', 'description', 'hours', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['date', 'workType', 'description', 'hours', 'createdAt'])
         && request.resource.data.date is string
+        && request.resource.data.workType in ['Bug Fix', 'Development', 'Extras']
         && request.resource.data.description is string
         && request.resource.data.hours is number
         && request.resource.data.hours > 0
@@ -14,7 +15,7 @@ service cloud.firestore {
         && request.resource.data.createdAt is number;
       allow update: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['date', 'description', 'hours', 'createdAt']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['date', 'workType', 'description', 'hours', 'createdAt']);
     }
   }
 }

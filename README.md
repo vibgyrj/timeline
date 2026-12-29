@@ -4,7 +4,7 @@ A lightweight daily development activity tracker. Add an activity with its date,
 
 ## Run locally
 
-Open `index.html` in a modern browser. Activities are synchronized to the signed-in user's private Firestore collection.
+Open `index.html` in a modern browser. Activities, including their Work Type (Bug Fix, Development, or Extras), are synchronized to the signed-in user's private Firestore collection.
 
 ## Sign-in
 

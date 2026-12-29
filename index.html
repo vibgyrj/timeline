@@ -113,6 +113,13 @@
             <label for="activity-date">Date</label>
             <input id="activity-date" name="date" type="date" required>
 
+            <label for="activity-work-type">Work Type</label>
+            <select id="activity-work-type" name="workType" required>
+              <option value="Bug Fix">Bug Fix</option>
+              <option value="Development">Development</option>
+              <option value="Extras">Extras</option>
+            </select>
+
             <label for="activity-description">What did you work on?</label>
             <textarea id="activity-description" name="description" rows="4" maxlength="500" placeholder="Shipped a feature, learned something new, fixed a tricky bug..." required></textarea>
 
