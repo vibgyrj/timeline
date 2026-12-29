@@ -1,9 +1,27 @@
-const STORAGE_KEY = "devlog.activities";
+const LEGACY_STORAGE_KEY = "devlog.activities";
+const STORAGE_PREFIX = "devlog.activities.";
+let currentUser = null;
+let activities = [];
+let auth = null;
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAPGu3340OizGr1X3q9hO85K6Hb3ZhQcSo",
+  authDomain: "sts-git.firebaseapp.com",
+  projectId: "sts-git",
+  storageBucket: "sts-git.firebasestorage.app",
+  messagingSenderId: "786606023414",
+  appId: "1:786606023414:web:fd2f489d9a31da02a942d7",
+};
+
 const activityForm = document.querySelector("#activity-form");
 const activityList = document.querySelector("#activity-list");
 const emptyState = document.querySelector("#empty-state");
 const dateInput = document.querySelector("#activity-date");
 const message = document.querySelector("#form-message");
+
+function storageKey() {
+  return currentUser ? `${STORAGE_PREFIX}${currentUser.uid}` : LEGACY_STORAGE_KEY;
+}
 
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
@@ -13,17 +31,34 @@ function localDateString(date = new Date()) {
 }
 
 function readActivities() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (!stored) return [];
-
-  const activities = JSON.parse(stored);
-  if (!Array.isArray(activities)) {
-    throw new Error("Saved activities have an unexpected format.");
+  const stored = localStorage.getItem(storageKey());
+  if (!stored) {
+    if (currentUser) {
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) {
+        try {
+          const legacyActivities = JSON.parse(legacy);
+          if (Array.isArray(legacyActivities)) {
+            localStorage.setItem(storageKey(), JSON.stringify(legacyActivities));
+            return legacyActivities;
+          }
+        } catch {
+          // Keep the migration safe if legacy data is malformed.
+        }
+      }
+    }
+    return [];
   }
-  return activities;
+
+  try {
+    const savedActivities = JSON.parse(stored);
+    if (!Array.isArray(savedActivities)) throw new Error("unexpected format");
+    return savedActivities;
+  } catch {
+    return [];
+  }
 }
 
-let activities = readActivities();
 dateInput.value = localDateString();
 
 function formatHours(hours) {
@@ -40,7 +75,7 @@ function formatDate(dateString) {
 }
 
 function saveActivities() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(activities));
+  localStorage.setItem(storageKey(), JSON.stringify(activities));
 }
 
 function updateMetrics() {
@@ -135,4 +170,157 @@ activityForm.addEventListener("submit", (event) => {
   render();
 });
 
-render();
+function setAuthMessage(text, isError = false) {
+  const authMessage = document.querySelector("#auth-message");
+  authMessage.textContent = text;
+  authMessage.classList.remove("hidden");
+  authMessage.classList.toggle("error", isError);
+}
+
+function clearAuthMessage() {
+  document.querySelector("#auth-message").classList.add("hidden");
+}
+
+function showSignup(show) {
+  document.querySelector("#login-form").classList.toggle("hidden", show);
+  document.querySelector("#signup-form").classList.toggle("hidden", !show);
+  document.querySelector("#auth-title").textContent = show ? "Create your account" : "Welcome back";
+  document.querySelector("#auth-description").textContent = show
+    ? "Create an account to save your personal timeline."
+    : "Sign in to continue to your timeline.";
+  clearAuthMessage();
+}
+
+async function signIn(event) {
+  event.preventDefault();
+  const button = document.querySelector("#login-button");
+  button.disabled = true;
+  clearAuthMessage();
+  try {
+    await auth.signInWithEmailAndPassword(
+      document.querySelector("#email").value.trim(),
+      document.querySelector("#password").value,
+    );
+  } catch (error) {
+    const invalidCredential =
+      error.code === "auth/invalid-credential" ||
+      error.code === "auth/user-not-found" ||
+      error.code === "auth/wrong-password";
+    setAuthMessage(
+      invalidCredential
+        ? "Invalid email or password."
+        : `${error.code || "Sign-in failed"}: ${error.message || "Check the email and password."}`,
+      true,
+    );
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function signUp(event) {
+  event.preventDefault();
+  const button = document.querySelector("#signup-button");
+  const email = document.querySelector("#signup-email").value.trim();
+  const password = document.querySelector("#signup-password").value;
+  const confirmPassword = document.querySelector("#confirm-password").value;
+  button.disabled = true;
+  clearAuthMessage();
+
+  if (password !== confirmPassword) {
+    setAuthMessage("Passwords do not match.", true);
+    button.disabled = false;
+    return;
+  }
+
+  try {
+    await auth.createUserWithEmailAndPassword(email, password);
+  } catch (error) {
+    let text = `${error.code || "Sign-up failed"}: ${error.message || "Could not create account."}`;
+    if (error.code === "auth/email-already-in-use") text = "An account already exists for this email.";
+    if (error.code === "auth/invalid-email") text = "Enter a valid email address.";
+    if (error.code === "auth/weak-password") text = "Password must be at least 6 characters.";
+    setAuthMessage(text, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function signInWithGoogle() {
+  const button = document.querySelector("#google-signin-button");
+  button.disabled = true;
+  clearAuthMessage();
+  try {
+    await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  } catch (error) {
+    let text = `${error.code || "Google sign-in failed"}: ${error.message || "Please try again."}`;
+    if (error.code === "auth/popup-blocked") text = "Your browser blocked sign-in. Allow popups and try again.";
+    if (error.code === "auth/popup-closed-by-user") text = "Google sign-in was closed before completion.";
+    if (error.code === "auth/unauthorized-domain") text = "This site is not authorized for Google sign-in.";
+    if (error.code === "auth/account-exists-with-different-credential") {
+      text = "An account already uses this email with another sign-in method.";
+    }
+    setAuthMessage(text, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function resetPassword() {
+  const signupVisible =
+    !document.querySelector("#signup-form").classList.contains("hidden");
+  const emailInput = signupVisible
+    ? document.querySelector("#signup-email")
+    : document.querySelector("#email");
+  const email = emailInput.value.trim();
+  clearAuthMessage();
+  if (!email) {
+    setAuthMessage("Enter your email address first.", true);
+    return;
+  }
+  try {
+    await auth.sendPasswordResetEmail(email);
+    setAuthMessage("Password reset email sent. Check your inbox.");
+  } catch (error) {
+    setAuthMessage(
+      error.code === "auth/invalid-email"
+        ? "Enter a valid email address."
+        : "Could not send the password reset email.",
+      true,
+    );
+  }
+}
+
+try {
+  firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+
+  document.querySelector("#login-form").addEventListener("submit", signIn);
+  document.querySelector("#signup-form").addEventListener("submit", signUp);
+  document.querySelector("#google-signin-button").addEventListener("click", signInWithGoogle);
+  document.querySelector("#forgot-password-button").addEventListener("click", resetPassword);
+  document.querySelector("#show-signup-button").addEventListener("click", () => showSignup(true));
+  document.querySelector("#show-login-button").addEventListener("click", () => showSignup(false));
+  document.querySelector("#logout-button").addEventListener("click", () => auth.signOut());
+
+  auth.onAuthStateChanged((user) => {
+    currentUser = user;
+    if (user) {
+      document.querySelector("#login-view").classList.add("hidden");
+      document.querySelector("#app-view").classList.remove("hidden");
+      document.querySelector("#user-display").textContent = user.email || "Signed in";
+      activities = readActivities();
+      render();
+    } else {
+      activities = [];
+      document.querySelector("#app-view").classList.add("hidden");
+      document.querySelector("#login-view").classList.remove("hidden");
+      showSignup(false);
+      document.querySelector("#password").value = "";
+    }
+  });
+} catch (error) {
+  document.querySelector("#login-view").classList.remove("hidden");
+  document.querySelector("#show-signup-button").addEventListener("click", () => showSignup(true));
+  document.querySelector("#show-login-button").addEventListener("click", () => showSignup(false));
+  setAuthMessage(`Firebase setup failed: ${error.message || error}`, true);
+}

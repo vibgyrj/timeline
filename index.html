@@ -7,14 +7,73 @@
     <link rel="icon" href="data:,">
     <title>Devlog — Daily development activities</title>
     <link rel="stylesheet" href="styles.css">
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
-    <main class="page-shell">
+    <main>
+      <section id="login-view" class="auth-card hidden" aria-labelledby="auth-title">
+        <p class="auth-brand">DEVLOG</p>
+        <h1 id="auth-title">Welcome back</h1>
+        <p id="auth-description" class="auth-intro">Sign in to continue to your timeline.</p>
+
+        <form id="login-form" class="auth-form">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="username" required>
+
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+          <button id="login-button" type="submit">Sign in with email <span aria-hidden="true">↗</span></button>
+          <div class="auth-actions">
+            <button id="forgot-password-button" class="text-button" type="button">Forgot password</button>
+            <button id="show-signup-button" class="text-button" type="button">Create account</button>
+          </div>
+        </form>
+
+        <form id="signup-form" class="auth-form hidden">
+          <label for="signup-email">Email</label>
+          <input id="signup-email" name="email" type="email" autocomplete="username" required>
+
+          <label for="signup-password">Password</label>
+          <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="6" required>
+
+          <label for="confirm-password">Confirm password</label>
+          <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="6" required>
+
+          <button id="signup-button" type="submit">Create account <span aria-hidden="true">↗</span></button>
+          <div class="auth-actions">
+            <button id="show-login-button" class="text-button" type="button">Back to sign in</button>
+          </div>
+        </form>
+
+        <div class="auth-divider"><span>or continue with Google</span></div>
+        <button id="google-signin-button" class="google-button" type="button">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94a11.1 11.1 0 0 1-4.8 7.3l7.73 6C44.38 38.12 46.98 31.9 46.98 24.55Z"/>
+            <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.78l-7.73-6c-2.14 1.45-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
+          </svg>
+          Continue with Google
+        </button>
+        <p id="auth-message" class="auth-message hidden" role="alert"></p>
+      </section>
+
+      <div id="app-view" class="page-shell hidden">
       <header class="page-header">
-        <p class="eyebrow">YOUR PERSONAL DEVLOG</p>
-        <h1>Make your progress visible.</h1>
-        <p class="intro">Log the work behind the work. Small steps add up.</p>
+        <div class="header-row">
+          <div>
+            <p class="eyebrow">YOUR PERSONAL DEVLOG</p>
+            <h1>Make your progress visible.</h1>
+            <p class="intro">Log the work behind the work. Small steps add up.</p>
+          </div>
+          <div class="account-controls">
+            <span id="user-display" class="user-badge"></span>
+            <button id="logout-button" class="logout-button" type="button">Sign out</button>
+          </div>
+        </div>
       </header>
 
       <section class="metrics" aria-label="Development metrics">
@@ -82,6 +141,7 @@
       </div>
 
       <footer>Built for the everyday work that moves you forward.</footer>
+      </div>
     </main>
   </body>
 </html>
