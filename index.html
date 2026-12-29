@@ -4,8 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f4f0">
-    <link rel="icon" href="data:,">
-    <title>Devlog — Daily development activities</title>
+    <meta name="description" content="Track the work behind the work with your personal development timeline.">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icons/timeline.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/timeline-192.png">
+    <title>My Timeline — Daily development activities</title>
     <link rel="stylesheet" href="styles.css">
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
@@ -14,6 +17,14 @@
   </head>
   <body>
     <main>
+      <aside id="install-banner" class="install-banner hidden" aria-label="Install My Timeline">
+        <div class="install-copy">
+          <strong>Take My Timeline with you</strong>
+          <span>Install it on your home screen for an app-like experience.</span>
+        </div>
+        <button id="install-button" class="install-button" type="button">Install app</button>
+        <button id="dismiss-install-button" class="dismiss-install-button" type="button" aria-label="Dismiss install prompt">×</button>
+      </aside>
       <section id="login-view" class="auth-card hidden" aria-labelledby="auth-title">
         <p class="auth-brand">DEVLOG</p>
         <h1 id="auth-title">Welcome back</h1>

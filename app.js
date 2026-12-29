@@ -19,6 +19,9 @@ const activityList = document.querySelector("#activity-list");
 const emptyState = document.querySelector("#empty-state");
 const dateInput = document.querySelector("#activity-date");
 const message = document.querySelector("#form-message");
+const installBanner = document.querySelector("#install-banner");
+const androidDevice = /Android/i.test(navigator.userAgent);
+let deferredInstallPrompt = null;
 
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
@@ -193,6 +196,45 @@ function setAuthMessage(text, isError = false) {
 
 function clearAuthMessage() {
   document.querySelector("#auth-message").classList.add("hidden");
+}
+
+function hideInstallBanner() {
+  installBanner.classList.add("hidden");
+}
+
+if (androidDevice) {
+  window.addEventListener("beforeinstallprompt", (event) => {
+    if (window.matchMedia("(display-mode: standalone)").matches) return;
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (sessionStorage.getItem("my-timeline-install-dismissed") !== "true") {
+      installBanner.classList.remove("hidden");
+    }
+  });
+
+  document.querySelector("#install-button").addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    hideInstallBanner();
+  });
+
+  document.querySelector("#dismiss-install-button").addEventListener("click", () => {
+    sessionStorage.setItem("my-timeline-install-dismissed", "true");
+    hideInstallBanner();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    hideInstallBanner();
+  });
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((error) => {
+    console.error("Service worker registration failed:", error);
+  });
 }
 
 function showSignup(show) {

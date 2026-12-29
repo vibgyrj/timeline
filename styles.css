@@ -26,6 +26,65 @@ body {
   display: none !important;
 }
 
+.install-banner {
+  position: fixed;
+  z-index: 10;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  width: min(560px, calc(100% - 32px));
+  align-items: center;
+  gap: 16px;
+  margin: 0 auto;
+  padding: 14px 14px 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 10px 32px rgb(36 40 32 / 18%);
+}
+
+.install-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+
+.install-copy strong {
+  font-size: 13px;
+}
+
+.install-copy span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.install-button {
+  min-height: 40px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.dismiss-install-button {
+  display: grid;
+  width: 32px;
+  min-height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+}
+
+.dismiss-install-button:hover {
+  background: #f0f0ea;
+  color: var(--ink);
+}
+
 button,
 input,
 textarea,
@@ -517,12 +576,12 @@ footer {
   }
 
   .header-row {
-    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
   }
 
   .account-controls {
-    flex-direction: column;
-    align-items: flex-end;
+    max-width: 100%;
   }
 
   .user-badge {
@@ -548,7 +607,23 @@ footer {
   }
 
   .activity {
-    grid-template-columns: 50px minmax(0, 1fr) auto;
+    grid-template-columns: 50px minmax(0, 1fr);
     gap: 9px;
+  }
+
+  .activity .delete-button {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .install-banner {
+    gap: 8px;
+    padding-left: 12px;
+  }
+
+  .install-button {
+    padding-right: 10px;
+    padding-left: 10px;
+    font-size: 11px;
   }
 }
