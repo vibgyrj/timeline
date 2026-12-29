@@ -1,8 +1,9 @@
-const LEGACY_STORAGE_KEY = "devlog.activities";
 const STORAGE_PREFIX = "devlog.activities.";
 let currentUser = null;
 let activities = [];
 let auth = null;
+let db = null;
+let unsubscribeActivities = null;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAPGu3340OizGr1X3q9hO85K6Hb3ZhQcSo",
@@ -19,10 +20,6 @@ const emptyState = document.querySelector("#empty-state");
 const dateInput = document.querySelector("#activity-date");
 const message = document.querySelector("#form-message");
 
-function storageKey() {
-  return currentUser ? `${STORAGE_PREFIX}${currentUser.uid}` : LEGACY_STORAGE_KEY;
-}
-
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -30,32 +27,36 @@ function localDateString(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-function readActivities() {
-  const stored = localStorage.getItem(storageKey());
-  if (!stored) {
-    if (currentUser) {
-      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (legacy) {
-        try {
-          const legacyActivities = JSON.parse(legacy);
-          if (Array.isArray(legacyActivities)) {
-            localStorage.setItem(storageKey(), JSON.stringify(legacyActivities));
-            return legacyActivities;
-          }
-        } catch {
-          // Keep the migration safe if legacy data is malformed.
-        }
-      }
-    }
-    return [];
-  }
+function activitiesCollection() {
+  return db.collection("devlogs").doc(currentUser.uid).collection("activities");
+}
+
+async function migrateUserLocalActivities() {
+  const key = `${STORAGE_PREFIX}${currentUser.uid}`;
+  const stored = localStorage.getItem(key);
+  if (!stored) return;
 
   try {
     const savedActivities = JSON.parse(stored);
-    if (!Array.isArray(savedActivities)) throw new Error("unexpected format");
-    return savedActivities;
-  } catch {
-    return [];
+    if (!Array.isArray(savedActivities) || savedActivities.length === 0) {
+      localStorage.removeItem(key);
+      return;
+    }
+
+    const batch = db.batch();
+    for (const activity of savedActivities) {
+      if (!activity || typeof activity.id !== "string") continue;
+      batch.set(activitiesCollection().doc(activity.id), {
+        date: activity.date,
+        description: activity.description,
+        hours: activity.hours,
+        createdAt: activity.createdAt,
+      });
+    }
+    await batch.commit();
+    localStorage.removeItem(key);
+  } catch (error) {
+    console.error("Could not migrate local activities:", error);
   }
 }
 
@@ -72,10 +73,6 @@ function formatDate(dateString) {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${dateString}T00:00:00Z`));
-}
-
-function saveActivities() {
-  localStorage.setItem(storageKey(), JSON.stringify(activities));
 }
 
 function updateMetrics() {
@@ -126,10 +123,13 @@ function renderActivities() {
     deleteButton.type = "button";
     deleteButton.textContent = "Delete";
     deleteButton.setAttribute("aria-label", `Delete activity: ${activity.description}`);
-    deleteButton.addEventListener("click", () => {
-      activities = activities.filter((entry) => entry.id !== activity.id);
-      saveActivities();
-      render();
+    deleteButton.addEventListener("click", async () => {
+      try {
+        await activitiesCollection().doc(activity.id).delete();
+      } catch (error) {
+        message.textContent = "Could not delete that activity. Please try again.";
+        console.error("Activity delete failed:", error);
+      }
     });
 
     item.append(date, details, deleteButton);
@@ -142,7 +142,7 @@ function render() {
   updateMetrics();
 }
 
-activityForm.addEventListener("submit", (event) => {
+activityForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   message.textContent = "";
 
@@ -156,18 +156,24 @@ activityForm.addEventListener("submit", (event) => {
     return;
   }
 
-  activities.push({
-    id: crypto.randomUUID(),
-    date,
-    description,
-    hours,
-    createdAt: Date.now(),
-  });
-  saveActivities();
-  activityForm.reset();
-  dateInput.value = localDateString();
-  message.textContent = "Activity added to your timeline.";
-  render();
+  const submitButton = activityForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    await activitiesCollection().add({
+      date,
+      description,
+      hours,
+      createdAt: Date.now(),
+    });
+    activityForm.reset();
+    dateInput.value = localDateString();
+    message.textContent = "Activity added to your timeline.";
+  } catch (error) {
+    message.textContent = "Could not save this activity. Please try again.";
+    console.error("Activity save failed:", error);
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 
 function setAuthMessage(text, isError = false) {
@@ -293,6 +299,7 @@ async function resetPassword() {
 try {
   firebase.initializeApp(firebaseConfig);
   auth = firebase.auth();
+  db = firebase.firestore();
 
   document.querySelector("#login-form").addEventListener("submit", signIn);
   document.querySelector("#signup-form").addEventListener("submit", signUp);
@@ -308,9 +315,23 @@ try {
       document.querySelector("#login-view").classList.add("hidden");
       document.querySelector("#app-view").classList.remove("hidden");
       document.querySelector("#user-display").textContent = user.email || "Signed in";
-      activities = readActivities();
-      render();
+      if (unsubscribeActivities) unsubscribeActivities();
+
+      migrateUserLocalActivities().finally(() => {
+        unsubscribeActivities = activitiesCollection().onSnapshot(
+          (snapshot) => {
+            activities = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+            render();
+          },
+          (error) => {
+            console.error("Could not load activities:", error);
+            setAuthMessage("Could not load your timeline. Check Firestore access and try again.", true);
+          },
+        );
+      });
     } else {
+      if (unsubscribeActivities) unsubscribeActivities();
+      unsubscribeActivities = null;
       activities = [];
       document.querySelector("#app-view").classList.add("hidden");
       document.querySelector("#login-view").classList.remove("hidden");
