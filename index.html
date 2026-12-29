@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f4f0">
+    <link rel="icon" href="data:,">
+    <title>Devlog — Daily development activities</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="page-header">
+        <p class="eyebrow">YOUR PERSONAL DEVLOG</p>
+        <h1>Make your progress visible.</h1>
+        <p class="intro">Log the work behind the work. Small steps add up.</p>
+      </header>
+
+      <section class="metrics" aria-label="Development metrics">
+        <article class="metric-card">
+          <span class="metric-label">TIME INVESTED</span>
+          <strong id="total-time" class="metric-value">0h</strong>
+          <span class="metric-note">across all activities</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">ACTIVITIES</span>
+          <strong id="activity-count" class="metric-value">0</strong>
+          <span class="metric-note">logged moments</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">ACTIVE DAYS</span>
+          <strong id="active-days" class="metric-value">0</strong>
+          <span class="metric-note">days you showed up</span>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">DAILY AVERAGE</span>
+          <strong id="daily-average" class="metric-value">0h</strong>
+          <span class="metric-note">per active day</span>
+        </article>
+      </section>
+
+      <div class="content-grid">
+        <section class="panel entry-panel" aria-labelledby="entry-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">CAPTURE A MOMENT</p>
+              <h2 id="entry-heading">Add an activity</h2>
+            </div>
+            <span class="heading-mark" aria-hidden="true">+</span>
+          </div>
+          <form id="activity-form">
+            <label for="activity-date">Date</label>
+            <input id="activity-date" name="date" type="date" required>
+
+            <label for="activity-description">What did you work on?</label>
+            <textarea id="activity-description" name="description" rows="4" maxlength="500" placeholder="Shipped a feature, learned something new, fixed a tricky bug..." required></textarea>
+
+            <label for="activity-hours">Time spent <span class="label-hint">(hours)</span></label>
+            <input id="activity-hours" name="hours" type="number" min="0.1" max="24" step="0.1" inputmode="decimal" placeholder="1.5" required>
+
+            <button type="submit">Add to my timeline <span aria-hidden="true">↗</span></button>
+            <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="panel timeline-panel" aria-labelledby="timeline-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">THE WORK YOU PUT IN</p>
+              <h2 id="timeline-heading">Your timeline</h2>
+            </div>
+            <span id="timeline-count" class="count-pill">0 entries</span>
+          </div>
+          <div id="activity-list" class="activity-list"></div>
+          <p id="empty-state" class="empty-state">
+            <span class="empty-icon" aria-hidden="true">✳</span>
+            Your next step starts here.<br>
+            <span>Add an activity to begin your timeline.</span>
+          </p>
+        </section>
+      </div>
+
+      <footer>Built for the everyday work that moves you forward.</footer>
+    </main>
+  </body>
+</html>
